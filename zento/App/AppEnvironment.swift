@@ -149,6 +149,9 @@ final class AppEnvironment {
     private var launchTask: Task<Void, Never>?
     @ObservationIgnored
     private var searchPrewarmTask: Task<Void, Never>?
+    @ObservationIgnored
+    private var automaticApplicationReloadTask: Task<Void, Never>?
+    private var lastAutomaticApplicationReloadSessionID: UUID?
     private var commandExecutionID: UUID?
     private var hasStarted = false
 
@@ -263,6 +266,7 @@ final class AppEnvironment {
     func stop() {
         searchPrewarmTask?.cancel()
         searchPrewarmTask = nil
+        cancelAutomaticApplicationReload()
         launchTask?.cancel()
         commandExecutionID = nil
         rootSearch.end()
@@ -311,7 +315,40 @@ final class AppEnvironment {
     }
 
     func reloadApplications() {
+        cancelAutomaticApplicationReload()
         updateApplications(applicationCatalog.loadApplications())
+    }
+
+    func reloadApplicationsAfterSearchMiss(query: String) async {
+        guard let sessionID = rootSearch.id,
+              lastAutomaticApplicationReloadSessionID != sessionID,
+              !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+
+        do {
+            try await Task.sleep(for: .milliseconds(250))
+        } catch {
+            return
+        }
+
+        guard !Task.isCancelled,
+              rootSearch.id == sessionID,
+              rootSearch.searchQuery == query,
+              rootSearch.searchResults.isEmpty,
+              lastAutomaticApplicationReloadSessionID != sessionID else { return }
+
+        lastAutomaticApplicationReloadSessionID = sessionID
+        guard automaticApplicationReloadTask == nil else { return }
+        automaticApplicationReloadTask = Task(priority: .utility) { [weak self] in
+            let applications = await ApplicationCatalog.loadApplicationsInBackground()
+            guard !Task.isCancelled, let self else { return }
+            automaticApplicationReloadTask = nil
+            updateApplications(applications)
+        }
+    }
+
+    private func cancelAutomaticApplicationReload() {
+        automaticApplicationReloadTask?.cancel()
+        automaticApplicationReloadTask = nil
     }
 
     func updateApplications(_ applications: [ApplicationInfo]) {

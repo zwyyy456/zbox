@@ -7,11 +7,15 @@ struct ApplicationInfo: Identifiable, Sendable {
     let url: URL
 }
 
-struct ApplicationCatalog {
+nonisolated struct ApplicationCatalog {
     private let fileManager: FileManager
 
     init(fileManager: FileManager = .default) {
         self.fileManager = fileManager
+    }
+
+    @concurrent static func loadApplicationsInBackground() async -> [ApplicationInfo] {
+        ApplicationCatalog(fileManager: FileManager()).loadApplications()
     }
 
     func loadApplications() -> [ApplicationInfo] {

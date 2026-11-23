@@ -10,6 +10,7 @@ struct RootSearchView: View {
         let sections = environment.rootSearch.searchResultSections
         let selected = environment.rootSearch.selectedSearchMatch
         let actions = selected.map { environment.rootSearchActions(for: $0.id) } ?? []
+        let unmatchedQuery = session.id != nil && sections.isEmpty ? session.searchQuery : nil
 
         VStack(spacing: 0) {
             NativeSearchField(title: String(localized: "Search apps and commands"),
@@ -82,6 +83,11 @@ struct RootSearchView: View {
         )
         .onAppear {
             isSearchFocused = true
+        }
+        .task(id: unmatchedQuery) {
+            if let unmatchedQuery {
+                await environment.reloadApplicationsAfterSearchMiss(query: unmatchedQuery)
+            }
         }
         .onExitCommand {
             environment.hideRootSearch()
