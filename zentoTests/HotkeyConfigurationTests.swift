@@ -4,6 +4,29 @@ import Testing
 
 @MainActor
 struct HotkeyConfigurationTests {
+    @Test func rejectedCommandDuringStartupLeavesRootShortcutAvailable() throws {
+        let suite = "HotkeyConfigurationTests.startup.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let target = try #require(DeveloperToolsPlugin.shortcutTargets.first)
+        let occupied = Hotkey(keyCode: 35, modifiers: HotkeyModifiers.control | HotkeyModifiers.option)
+        HotkeyConfigurationStore(defaults: defaults).setCommandHotkey(occupied, for: target.id)
+        let registrar = RecordingHotkeyRegistrar()
+        registrar.rejectedHotkey = occupied
+        let environment = AppEnvironment(defaults: defaults, hotkeyRegistrar: registrar)
+
+        try environment.registerRootSearchHotkey()
+        environment.updateApplications([])
+
+        #expect(registrar.active["root-search"] == .defaultRootSearch)
+        #expect(registrar.active[target.id.rawValue] == nil)
+        #expect(environment.hotkeys.shortcutRegistrationError?.contains(target.title) == true)
+        let newRoot = Hotkey(keyCode: 36, modifiers: HotkeyModifiers.control | HotkeyModifiers.option)
+        environment.hotkeys.setRootSearchHotkey(newRoot)
+        #expect(registrar.active["root-search"] == newRoot)
+        #expect(environment.hotkeys.rootSearchHotkeyError == nil)
+    }
+
     @Test(arguments: ["filesearch", "snippets", "scripts", "quicklinks"])
     func disablingDoesNotRegisterOtherHotkeys(feature: String) throws {
         let suite = "HotkeyConfigurationTests.disable.\(UUID())"
@@ -232,8 +255,14 @@ private final class FailingHotkeyRegistrar: HotkeyRegistering {
 
 private enum TestRegistrationError: LocalizedError {
     case failed
+    case rejected(String)
 
-    var errorDescription: String? { "Registration failed." }
+    var errorDescription: String? {
+        switch self {
+        case .failed: "Registration failed."
+        case .rejected(let title): "Registration failed for \(title)."
+        }
+    }
 }
 
 @MainActor
@@ -249,8 +278,8 @@ private final class RecordingHotkeyRegistrar: HotkeyRegistering {
         for id in ids { replacement[id] = nil }
         for request in requests { replacement[request.id] = request.hotkey }
         if !isSuspended {
-            guard !replacement.values.contains(where: { $0 == rejectedHotkey }) else {
-                throw TestRegistrationError.failed
+            if let rejected = requests.first(where: { $0.hotkey == rejectedHotkey }) {
+                throw TestRegistrationError.rejected(rejected.label)
             }
             active = replacement
         }

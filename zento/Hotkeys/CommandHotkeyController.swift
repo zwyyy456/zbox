@@ -5,7 +5,8 @@ import Observation
 final class CommandHotkeyController {
     private let store: HotkeyConfigurationStore
     private let hotkeyRegistrar: any HotkeyRegistering
-    @ObservationIgnored private let applyRegistrations: () throws -> Void
+    @ObservationIgnored private let applyRootRegistration: () throws -> Void
+    @ObservationIgnored private let applyCommandRegistrations: () throws -> Void
     @ObservationIgnored private let recordingChanged: (Bool) -> Void
     private(set) var rootSearchHotkey: Hotkey
     private(set) var commandHotkeys: [CommandID: Hotkey] = [:]
@@ -14,8 +15,9 @@ final class CommandHotkeyController {
     var shortcutRegistrationError: String?
     private var isRecordingShortcut = false
     init(store: HotkeyConfigurationStore, registrar: any HotkeyRegistering,
-         applyRegistrations: @escaping () throws -> Void, recordingChanged: @escaping (Bool) -> Void) {
-        self.applyRegistrations = applyRegistrations
+         applyRootRegistration: @escaping () throws -> Void, applyCommandRegistrations: @escaping () throws -> Void, recordingChanged: @escaping (Bool) -> Void) {
+        self.applyRootRegistration = applyRootRegistration
+        self.applyCommandRegistrations = applyCommandRegistrations
         self.recordingChanged = recordingChanged
         self.store = store
         hotkeyRegistrar = registrar
@@ -32,9 +34,8 @@ final class CommandHotkeyController {
                 try hotkeyRegistrar.setSuspended(false)
             }
             rootSearchHotkey = hotkey
-            try applyRegistrations()
+            try applyRootRegistration()
             store.setRootSearchHotkey(hotkey)
-            shortcutRegistrationError = nil
         } catch {
             rootSearchHotkey = previous
             rootSearchHotkeyError = error.localizedDescription
@@ -57,7 +58,7 @@ final class CommandHotkeyController {
                 try hotkeyRegistrar.setSuspended(false)
             }
             commandHotkeys[commandID] = hotkey
-            try applyRegistrations()
+            try applyCommandRegistrations()
             store.setCommandHotkey(hotkey, for: commandID)
             shortcutRegistrationError = nil
         } catch {
@@ -119,7 +120,7 @@ final class CommandHotkeyController {
         let previous = commandHotkeys[id]
         commandHotkeys[id] = hotkey
         do {
-            try applyRegistrations()
+            try applyCommandRegistrations()
         } catch {
             commandHotkeys[id] = previous
             throw error

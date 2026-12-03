@@ -21,7 +21,12 @@ final class AppEnvironment {
     var aliasSettingsTarget: CommandID?
     @ObservationIgnored private(set) lazy var hotkeys = CommandHotkeyController(
         store: HotkeyConfigurationStore(defaults: defaults), registrar: hotkeyRegistrar,
-        applyRegistrations: { [weak self] in try self?.applyHotkeyRegistrations() },
+        applyRootRegistration: { [weak self] in
+            guard let self else { return }
+            try validateHotkeyAssignments(textLookupTriggers: textLookupPlugin.settings.triggers)
+            try registerRootSearchHotkey()
+        },
+        applyCommandRegistrations: { [weak self] in try self?.applyCommandHotkeyRegistrations() },
         recordingChanged: { [weak self] in self?.textLookupPlugin.setShortcutRecordingActive($0) }
     )
     private let defaults: UserDefaults
@@ -244,14 +249,13 @@ final class AppEnvironment {
         fileSearchPlugin.start()
         clipboardHistoryPlugin.start()
         screenshotPlugin.start()
+        do {
+            try registerRootSearchHotkey()
+        } catch {
+            hotkeys.rootSearchHotkeyError = error.localizedDescription
+        }
         reloadApplications()
         isLaunchAtLoginEnabled = launchAtLoginController.isEnabled
-
-        do {
-            try applyHotkeyRegistrations()
-        } catch {
-            hotkeys.shortcutRegistrationError = error.localizedDescription
-        }
 
         if textLookupPlugin.settings.isEnabled, isAccessibilityTrusted {
             textLookupPlugin.start()
@@ -355,13 +359,19 @@ final class AppEnvironment {
         self.applications = applications
         do {
             try rebuildCommandRegistry()
-            let availableIDs = Set(applications.map { ApplicationCommands.id(for: $0).rawValue })
-            let removedIDs = registeredApplicationIDs.subtracting(availableIDs)
-            for id in removedIDs { hotkeyRegistrar.unregister(id: id) }
-            registeredApplicationIDs.subtract(removedIDs)
-            try applyHotkeyRegistrations()
         } catch {
             applicationReloadError = error.localizedDescription
+            return
+        }
+        let availableIDs = Set(applications.map { ApplicationCommands.id(for: $0).rawValue })
+        let removedIDs = registeredApplicationIDs.subtracting(availableIDs)
+        for id in removedIDs { hotkeyRegistrar.unregister(id: id) }
+        registeredApplicationIDs.subtract(removedIDs)
+        do {
+            try applyCommandHotkeyRegistrations()
+            hotkeys.shortcutRegistrationError = nil
+        } catch {
+            hotkeys.shortcutRegistrationError = error.localizedDescription
         }
     }
 
@@ -591,7 +601,7 @@ final class AppEnvironment {
     func setWindowManagementEnabled(_ isEnabled: Bool) {
         refreshAccessibilityState()
         windowManagementPlugin.setEnabled(isEnabled) {
-            try applyHotkeyRegistrations()
+            try applyCommandHotkeyRegistrations()
         }
     }
 
@@ -602,7 +612,7 @@ final class AppEnvironment {
             hotkeyRegistrar.unregister(id: AppMenuPlugin.commandID.rawValue)
             return
         }
-        do { try applyHotkeyRegistrations(); hotkeys.shortcutRegistrationError = nil }
+        do { try applyCommandHotkeyRegistrations(); hotkeys.shortcutRegistrationError = nil }
         catch { appMenuPlugin.setEnabled(false); hotkeys.shortcutRegistrationError = error.localizedDescription }
     }
 
@@ -612,7 +622,7 @@ final class AppEnvironment {
             for target in AudioPlugin.shortcutTargets { hotkeyRegistrar.unregister(id: target.id.rawValue) }
             return
         }
-        do { try applyHotkeyRegistrations(); hotkeys.shortcutRegistrationError = nil }
+        do { try applyCommandHotkeyRegistrations(); hotkeys.shortcutRegistrationError = nil }
         catch { audioPlugin.setEnabled(false); hotkeys.shortcutRegistrationError = error.localizedDescription }
     }
 
@@ -620,7 +630,7 @@ final class AppEnvironment {
         let previous = fileSearchPlugin.isEnabled
         fileSearchPlugin.setEnabled(enabled)
         if enabled {
-            do { try applyHotkeyRegistrations(); fileSearchPlugin.statusMessage = nil }
+            do { try applyCommandHotkeyRegistrations(); fileSearchPlugin.statusMessage = nil }
             catch {
                 fileSearchPlugin.setEnabled(previous)
                 fileSearchPlugin.statusMessage = error.localizedDescription
@@ -634,7 +644,7 @@ final class AppEnvironment {
         let previous = snippetsPlugin.isEnabled
         snippetsPlugin.setEnabled(enabled)
         if enabled {
-            do { try applyHotkeyRegistrations(); snippetsPlugin.statusMessage = nil }
+            do { try applyCommandHotkeyRegistrations(); snippetsPlugin.statusMessage = nil }
             catch {
                 snippetsPlugin.setEnabled(previous)
                 snippetsPlugin.statusMessage = error.localizedDescription
@@ -661,7 +671,7 @@ final class AppEnvironment {
         let previous = scriptCommandsPlugin.isEnabled
         scriptCommandsPlugin.setEnabled(enabled)
         if enabled {
-            do { try applyHotkeyRegistrations(); scriptCommandsPlugin.statusMessage = nil }
+            do { try applyCommandHotkeyRegistrations(); scriptCommandsPlugin.statusMessage = nil }
             catch {
                 scriptCommandsPlugin.setEnabled(previous)
                 scriptCommandsPlugin.statusMessage = error.localizedDescription
@@ -674,7 +684,7 @@ final class AppEnvironment {
     }
 
     func saveScriptCommand(_ item: ScriptCommand) -> Bool {
-        scriptCommandsPlugin.save(item, registerHotkeys: applyHotkeyRegistrations, updateCommands: rebuildCommandRegistry)
+        scriptCommandsPlugin.save(item, registerHotkeys: applyCommandHotkeyRegistrations, updateCommands: rebuildCommandRegistry)
     }
 
     func deleteScriptCommand(_ item: ScriptCommand) {
@@ -688,7 +698,7 @@ final class AppEnvironment {
         let previous = quicklinksPlugin.isEnabled
         quicklinksPlugin.setEnabled(enabled)
         if enabled {
-            do { try applyHotkeyRegistrations(); quicklinksPlugin.statusMessage = nil }
+            do { try applyCommandHotkeyRegistrations(); quicklinksPlugin.statusMessage = nil }
             catch {
                 quicklinksPlugin.setEnabled(previous)
                 quicklinksPlugin.statusMessage = error.localizedDescription
@@ -717,7 +727,7 @@ final class AppEnvironment {
             for target in displayPlugin.shortcutTargets { hotkeyRegistrar.unregister(id: target.id.rawValue) }
             return
         }
-        do { try applyHotkeyRegistrations() }
+        do { try applyCommandHotkeyRegistrations() }
         catch {
             displayPlugin.setEnabled(false)
             displayPlugin.statusMessage = error.localizedDescription
@@ -749,7 +759,7 @@ final class AppEnvironment {
             return
         }
         do {
-            try applyHotkeyRegistrations()
+            try applyCommandHotkeyRegistrations()
             workspacePlugin.statusMessage = nil
         } catch {
             workspacePlugin.setEnabled(false)
@@ -795,7 +805,7 @@ final class AppEnvironment {
             return
         }
         do {
-            try applyHotkeyRegistrations()
+            try applyCommandHotkeyRegistrations()
             hotkeys.shortcutRegistrationError = nil
         } catch {
             screenshotPlugin.setEnabled(false)
@@ -810,7 +820,7 @@ final class AppEnvironment {
             return
         }
         do {
-            try applyHotkeyRegistrations()
+            try applyCommandHotkeyRegistrations()
             hotkeys.shortcutRegistrationError = nil
         }
         catch {
@@ -908,20 +918,17 @@ final class AppEnvironment {
         hotkeys.forget(id)
     }
 
-    private func applyHotkeyRegistrations() throws {
+    func registerRootSearchHotkey() throws {
+        let request = HotkeyRegistrationRequest(id: "root-search", hotkey: hotkeys.rootSearchHotkey,
+                                               label: String(localized: "Root Search")) { [weak self] in
+            self?.toggleRootSearch()
+        }
+        try hotkeyRegistrar.replace(ids: [request.id], with: [request])
+    }
+
+    private func applyCommandHotkeyRegistrations() throws {
         try validateHotkeyAssignments(textLookupTriggers: textLookupPlugin.settings.triggers)
-
         var requests: [HotkeyRegistrationRequest] = []
-        requests.append(
-            HotkeyRegistrationRequest(
-                id: "root-search",
-                hotkey: hotkeys.rootSearchHotkey,
-                label: HotkeyFormatter.displayName(for: hotkeys.rootSearchHotkey)
-            ) { [weak self] in
-                self?.toggleRootSearch()
-            }
-        )
-
         requests += windowManagementPlugin.hotkeyRequests(for: hotkeys.commandHotkeys) { [weak self] commandID in
             self?.executeDirectCommand(commandID)
         }
@@ -965,7 +972,7 @@ final class AppEnvironment {
         requests += extensionHotkeyRequests()
         let availableApplications = applicationShortcutTargets.filter { applicationURLsByCommandID[$0.id] != nil }
         requests += commandHotkeyRequests(for: availableApplications)
-        let commandRegistrationIDs = Set(["root-search"] + commandShortcutTargets.map(\.id.rawValue)).union(registeredExtensionIDs).union(registeredApplicationIDs)
+        let commandRegistrationIDs = Set(commandShortcutTargets.map(\.id.rawValue)).union(registeredExtensionIDs).union(registeredApplicationIDs)
         try hotkeyRegistrar.replace(ids: commandRegistrationIDs, with: requests)
         registeredExtensionIDs = Set(extensionManager.shortcutTargets.map(\.id.rawValue))
         registeredApplicationIDs = Set(availableApplications.filter { hotkeys.commandHotkeys[$0.id] != nil }.map(\.id.rawValue))
