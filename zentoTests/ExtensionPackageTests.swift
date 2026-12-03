@@ -4,13 +4,40 @@ import Testing
 @testable import zento
 
 struct ExtensionPackageTests {
-    private func makePackage(at root: URL, id: String = "org.example.hello", version: String = "1.0.0") throws {
+    private func makePackage(at root: URL, id: String = "org.example.hello", version: String = "1.0.0",
+                             capabilities: [String] = []) throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let encodedCapabilities = try JSONEncoder().encode(capabilities)
         try Data("""
         {"schemaVersion":1,"id":"\(id)","name":"Hello","version":"\(version)",
+        "capabilities":\(String(decoding: encodedCapabilities, as: UTF8.self)),
         "commands":[{"id":"hello","name":"Hello","mode":"task","entry":"main.zsh","interpreter":"/bin/zsh"}]}
         """.utf8).write(to: root.appending(path: "manifest.json"))
         try Data("print hello".utf8).write(to: root.appending(path: "main.zsh"))
+    }
+
+    @MainActor @Test func updatePreservesRevocationsAndOnlyAddsApprovedNewCapabilities() async throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appending(path: "source")
+        let store = ExtensionPackageStore(root: root.appending(path: "installed"))
+        let manager = ExtensionManager(coordinator: ClipboardAccessCoordinator(), store: store)
+        await manager.load()
+        try makePackage(at: source, capabilities: ["storage", "clipboard.read", "selection.read"])
+        await manager.prepare(source)
+        await manager.install()
+        let original = try #require(manager.items.first)
+        #expect(original.grants == ["storage", "clipboard.read", "selection.read"])
+        #expect(await manager.savePreferences(original, values: [:], grants: ["storage", "selection.read"]))
+
+        try makePackage(at: source, version: "2.0.0", capabilities: ["storage", "clipboard.read", "clipboard.write", "credentials"])
+        await manager.prepare(source)
+        let candidate = try #require(manager.candidate)
+        #expect(candidate.newCapabilities(since: original) == ["clipboard.write", "credentials"])
+        await manager.install(approvedNewCapabilities: ["clipboard.write", "clipboard.read"])
+        let updated = try #require(try await store.load().first)
+        #expect(updated.manifest.version == "2.0.0")
+        #expect(updated.grants == ["storage", "clipboard.write"])
     }
 
     @Test func installationKeepsIdentityAndInvalidUpdateLeavesOldIndex() async throws {

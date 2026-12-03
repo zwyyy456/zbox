@@ -48,13 +48,18 @@ final class ExtensionManager {
         do { try await store.discard(item) } catch { self.error = error.localizedDescription }
     }
 
-    func install() async {
+    func install(approvedNewCapabilities: Set<String> = []) async {
         guard !stopping, !busy, !loadFailed, var item = candidate else { return }
         busy = true; error = nil
         defer { busy = false }
         let previous = items.first { $0.id == item.id }
         await stop(item.id)
-        item.enabled = previous?.enabled ?? true
+        if let previous {
+            item.enabled = previous.enabled
+            let added = approvedNewCapabilities.intersection(item.newCapabilities(since: previous))
+            let allowed = Set(previous.grants).union(added)
+            item.grants = (item.manifest.capabilities ?? []).filter(allowed.contains)
+        }
         do {
             try await replace(items.filter { $0.id != item.id } + [item], updating: item.id)
             candidate = nil

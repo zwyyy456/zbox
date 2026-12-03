@@ -7,6 +7,11 @@ nonisolated struct ExtensionInstallation: Codable, Identifiable, Sendable {
     var enabled: Bool
     var grants: [String]
     var id: String { manifest.id }
+
+    func newCapabilities(since previous: ExtensionInstallation) -> [String] {
+        let existing = Set(previous.manifest.capabilities ?? [])
+        return (manifest.capabilities ?? []).filter { !existing.contains($0) }
+    }
 }
 
 actor ExtensionPackageStore {

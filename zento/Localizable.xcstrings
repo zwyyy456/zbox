@@ -897,6 +897,16 @@
         }
       }
     },
+    "Allow new host capabilities" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许新增的宿主能力"
+          }
+        }
+      }
+    },
     "Alphabet" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11292,6 +11302,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剪贴板内容已变化。需要时请手动复制图片。"
+          }
+        }
+      }
+    },
+    "Your existing permission choices will be kept." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将保留你对已有权限的选择。"
           }
         }
       }
