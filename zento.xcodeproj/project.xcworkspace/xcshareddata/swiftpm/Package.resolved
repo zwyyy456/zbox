@@ -1,0 +1,14 @@
+{
+  "originHash" : "e1a5e69f3bd23501d33891ad765a709d497d21c16cb253159106ee0d07ba0a89",
+  "pins" : [
+    {
+      "identity" : "zbox",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/zwyyy456/zbox.git",
+      "state" : {
+        "revision" : "55b868b0688388d33d58503f4ea9cc4f363335ab"
+      }
+    }
+  ],
+  "version" : 3
+}

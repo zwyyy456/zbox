@@ -182,8 +182,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A72000000000000000000001 /* XCLocalSwiftPackageReference "Packages/SystemDictionary" */,
-				A71000000000000000000001 /* XCLocalSwiftPackageReference "Packages/LookupPresentation" */,
-				A10000020000000000000002 /* XCLocalSwiftPackageReference "Packages/FlashDictIntegrationKit" */,
+				A71000000000000000000001 /* XCRemoteSwiftPackageReference "zbox" */,
 				E10000020000000000000002 /* XCLocalSwiftPackageReference "Packages/ZentoExtensionKit" */,
 				C61000020000000000000002 /* XCLocalSwiftPackageReference "Packages/CGIF" */,
 			);
@@ -516,14 +515,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		A10000020000000000000002 /* XCLocalSwiftPackageReference "Packages/FlashDictIntegrationKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/FlashDictIntegrationKit;
-		};
-		A71000000000000000000001 /* XCLocalSwiftPackageReference "Packages/LookupPresentation" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/LookupPresentation;
-		};
 		A72000000000000000000001 /* XCLocalSwiftPackageReference "Packages/SystemDictionary" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/SystemDictionary;
@@ -538,20 +529,31 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A71000000000000000000001 /* XCRemoteSwiftPackageReference "zbox" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/zwyyy456/zbox.git";
+			requirement = {
+				kind = revision;
+				revision = 55b868b0688388d33d58503f4ea9cc4f363335ab;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		A10000030000000000000003 /* FlashDictIntegrationKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A10000020000000000000002 /* XCLocalSwiftPackageReference "Packages/FlashDictIntegrationKit" */;
+			package = A71000000000000000000001 /* XCRemoteSwiftPackageReference "zbox" */;
 			productName = FlashDictIntegrationKit;
 		};
 		A71000000000000000000002 /* LookupPresentation */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A71000000000000000000001 /* XCLocalSwiftPackageReference "Packages/LookupPresentation" */;
+			package = A71000000000000000000001 /* XCRemoteSwiftPackageReference "zbox" */;
 			productName = LookupPresentation;
 		};
 		A71000000000000000000003 /* TranslationServices */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A71000000000000000000001 /* XCLocalSwiftPackageReference "Packages/LookupPresentation" */;
+			package = A71000000000000000000001 /* XCRemoteSwiftPackageReference "zbox" */;
 			productName = TranslationServices;
 		};
 		A72000000000000000000002 /* SystemDictionary */ = {
