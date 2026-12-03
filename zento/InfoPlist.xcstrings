@@ -77,13 +77,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Capture the screen, window, or area you choose for a screenshot or recording."
+            "value" : "Capture the screen, window, or area you choose for screenshots and recordings. Text Lookup also uses a small screen region for on-device text recognition when local OCR is enabled."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "捕获你选择的屏幕、窗口或区域，用于截图或录制。"
+            "value" : "捕获你选择的屏幕、窗口或区域，用于截图或录制。取词功能启用本地 OCR 后，也会截取屏幕上的一小块区域，在本机识别文字。"
           }
         }
       }
