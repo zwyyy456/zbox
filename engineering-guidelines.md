@@ -43,6 +43,8 @@
 - Accessibility 捕获、兼容复制、SystemDictionary、FlashDict IntegrationKit 和翻译服务是独立平台边界。业务层只消费稳定值和明确结果，不持有 AX、pasteboard、跨进程或 Translation session 对象。
 - 每次捕获先建立新的 session/request identity，并取消旧捕获、系统词典查询和翻译；成功与失败结果必须匹配当前 identity 后才能提交。FlashDict 来源只管理远程窗口身份，不在 zento 持有义项建卡或资源代理状态。远程打开、补句与关闭请求串行发送，避免延迟打开越过关闭；远程窗口自身复核当前展示身份和当前词条。
 - LookupPresentation 编译共享窗口呈现、原句布局和整体滚动，不依赖数据库、会员、MdictKit、FlashDict bridge 或应用设置。SystemDictionary 通过单个 actor 串行封装私有 DictionaryServices 调用，词典列表在进程内缓存；系统词典资源读取限制在所属 bundle，HTML 不落盘。共享 TranslationServices 只隔离 HTTP 协议，各应用继续拥有设置及 Keychain。
+- `LookupPresentation`（含 `TranslationServices`）、`FlashDictIntegrationKit` 和 `FlashDictIntegrationContracts` 从本仓库的 `Packages/` 构建。修改 bridge 合同时与 FlashDict 服务端同步核对协议版本和兼容性。zento 的构建不依赖 FlashDict 源码或外层 workspace。
+- 仓库根目录的 `Package.swift` 向外部调用方提供上述四个库产品，直接编译同一份 `Packages/` 源码和资源。共享包发布使用 `zento-shared-v<版本>` 标签，远程调用方锁定标签对应的 Git 提交。
 - Apple `TranslationSession` 保持 View 生命周期绑定；不进入 App 级 service、Settings store 或持久化对象。
 - 剪贴板兼容路径只执行一次受控复制，并以 change count 防止恢复操作覆盖用户后续修改。
 - 捕获文本、原句、来源 URL、释义和翻译不持久化，也不进入普通日志。停用功能或关闭会话时释放相关内存状态。

@@ -29,7 +29,7 @@
 | Calculator 入口、窗口、输入、运算或数值语义 | `docs/product/calculator.md` |
 | 外部扩展安装、运行、界面、授权及 SDK | `docs/product/extensions.md`、`docs/contracts/extensions.md` |
 | Command、快捷键、窗口、Text Lookup、平台、安全或并发边界 | `engineering-guidelines.md` |
-| FlashDict 查词表面、资源、bridge payload 或建卡兼容 | `../zdict/Packages/FlashDictIntegrationKit/README.md`；涉及 payload 或跨版本语义时同时读取 `../zdict/docs/contracts/flashcard-contracts.md` |
+| FlashDict 查词表面、资源、bridge payload 或建卡兼容 | `Packages/FlashDictIntegrationKit/README.md`、`Packages/FlashDictIntegrationContracts/README.md`；涉及 payload 或跨版本语义时同时核对 FlashDict 的 `docs/contracts/flashcard-contracts.md` |
 | Developer ID、公证、翻译模型、真实应用/显示器或跨 App 验收 | 按需读取 `docs/release-readiness.md` |
 
 ## 项目特有约束

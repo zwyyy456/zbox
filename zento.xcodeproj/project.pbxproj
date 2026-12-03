@@ -182,8 +182,8 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A72000000000000000000001 /* XCLocalSwiftPackageReference "Packages/SystemDictionary" */,
-				A71000000000000000000001 /* XCLocalSwiftPackageReference "../zdict/Packages/LookupPresentation" */,
-				A10000020000000000000002 /* XCLocalSwiftPackageReference "../zdict/Packages/FlashDictIntegrationKit" */,
+				A71000000000000000000001 /* XCLocalSwiftPackageReference "Packages/LookupPresentation" */,
+				A10000020000000000000002 /* XCLocalSwiftPackageReference "Packages/FlashDictIntegrationKit" */,
 				E10000020000000000000002 /* XCLocalSwiftPackageReference "Packages/ZentoExtensionKit" */,
 				C61000020000000000000002 /* XCLocalSwiftPackageReference "Packages/CGIF" */,
 			);
@@ -516,13 +516,13 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		A10000020000000000000002 /* XCLocalSwiftPackageReference "../zdict/Packages/FlashDictIntegrationKit" */ = {
+		A10000020000000000000002 /* XCLocalSwiftPackageReference "Packages/FlashDictIntegrationKit" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = ../zdict/Packages/FlashDictIntegrationKit;
+			relativePath = Packages/FlashDictIntegrationKit;
 		};
-		A71000000000000000000001 /* XCLocalSwiftPackageReference "../zdict/Packages/LookupPresentation" */ = {
+		A71000000000000000000001 /* XCLocalSwiftPackageReference "Packages/LookupPresentation" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = ../zdict/Packages/LookupPresentation;
+			relativePath = Packages/LookupPresentation;
 		};
 		A72000000000000000000001 /* XCLocalSwiftPackageReference "Packages/SystemDictionary" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -541,17 +541,17 @@
 /* Begin XCSwiftPackageProductDependency section */
 		A10000030000000000000003 /* FlashDictIntegrationKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A10000020000000000000002 /* XCLocalSwiftPackageReference "../zdict/Packages/FlashDictIntegrationKit" */;
+			package = A10000020000000000000002 /* XCLocalSwiftPackageReference "Packages/FlashDictIntegrationKit" */;
 			productName = FlashDictIntegrationKit;
 		};
 		A71000000000000000000002 /* LookupPresentation */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A71000000000000000000001 /* XCLocalSwiftPackageReference "../zdict/Packages/LookupPresentation" */;
+			package = A71000000000000000000001 /* XCLocalSwiftPackageReference "Packages/LookupPresentation" */;
 			productName = LookupPresentation;
 		};
 		A71000000000000000000003 /* TranslationServices */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A71000000000000000000001 /* XCLocalSwiftPackageReference "../zdict/Packages/LookupPresentation" */;
+			package = A71000000000000000000001 /* XCLocalSwiftPackageReference "Packages/LookupPresentation" */;
 			productName = TranslationServices;
 		};
 		A72000000000000000000002 /* SystemDictionary */ = {
