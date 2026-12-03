@@ -32,7 +32,8 @@ struct RootSearchSessionTests {
         let model = RootSearchSession(defaults: defaults, aliases: aliases)
         let id = CommandID("test.command")
         model.descriptors = [CommandDescriptor(id: id, title: "Example", subtitle: nil, keywords: [])]
-        model.recordRecentCommand(id)
+        model.recordRecentCommand(id, result: .performed)
+        model.recordRecentCommand(FileSearchPlugin.commandID, result: .notPerformed)
         model.select(id)
         model.isShowingRootSearchActions = true
         model.searchQuery = "example"

@@ -5,9 +5,14 @@ nonisolated enum CommandRegistryError: Error, Equatable {
     case unknownID(CommandID)
 }
 
+nonisolated enum CommandExecutionResult {
+    case performed
+    case notPerformed
+}
+
 @MainActor
 final class CommandRegistry {
-    typealias Performer = @MainActor (CommandContext) async throws -> Void
+    typealias Performer = @MainActor (CommandContext) async throws -> CommandExecutionResult
 
     private struct Entry {
         let descriptor: CommandDescriptor
@@ -23,6 +28,16 @@ final class CommandRegistry {
 
     func register(
         _ descriptor: CommandDescriptor,
+        perform: @escaping @MainActor (CommandContext) async throws -> Void
+    ) throws {
+        try registerWithResult(descriptor) { context in
+            try await perform(context)
+            return .performed
+        }
+    }
+
+    func registerWithResult(
+        _ descriptor: CommandDescriptor,
         perform: @escaping Performer
     ) throws {
         guard entries[descriptor.id] == nil else {
@@ -33,10 +48,11 @@ final class CommandRegistry {
         orderedIDs.append(descriptor.id)
     }
 
-    func execute(_ id: CommandID, context: CommandContext) async throws {
+    @discardableResult
+    func execute(_ id: CommandID, context: CommandContext) async throws -> CommandExecutionResult {
         guard let entry = entries[id] else {
             throw CommandRegistryError.unknownID(id)
         }
-        try await entry.perform(context)
+        return try await entry.perform(context)
     }
 }

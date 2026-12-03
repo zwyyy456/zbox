@@ -15,7 +15,8 @@ struct WorkspaceCommandTests {
         let registry = CommandRegistry()
         var openedSettings = 0
         try plugin.register(in: registry) { openedSettings += 1 }
-        try await registry.execute(layout.commandID, context: CommandContext(source: .directHotkey, frontmostApplicationPID: nil))
+        let result = try await registry.execute(layout.commandID, context: CommandContext(source: .directHotkey, frontmostApplicationPID: nil))
+        #expect(result == .notPerformed)
         #expect(openedSettings == 1)
         #expect(!plugin.isRestoring)
         #expect(plugin.shortcutTargets.map(\.id) == [layout.commandID])

@@ -67,10 +67,10 @@ final class AudioPlugin {
 
     func register(in registry: CommandRegistry, openSettings: @escaping @MainActor () throws -> Void) throws {
         for action in Action.allCases {
-            try registry.register(CommandDescriptor(systemImage: "speaker.wave.2", id: action.id, title: action.title, category: String(localized: "Audio"), subtitle: nil,
+            try registry.registerWithResult(CommandDescriptor(systemImage: "speaker.wave.2", id: action.id, title: action.title, category: String(localized: "Audio"), subtitle: nil,
                 keywords: ["audio", "sound", "volume", "microphone", "音频", "音量", "静音", "设备", "麦克风"])) { [weak self] _ in
-                guard let self else { return }
-                guard isEnabled else { try openSettings(); return }
+                guard let self else { return .notPerformed }
+                guard isEnabled else { try openSettings(); return .notPerformed }
                 switch action {
                 case .open, .output, .input:
                     show(direction: action == .open ? nil : action == .output ? .output : .input)
@@ -83,6 +83,7 @@ final class AudioPlugin {
                     try controller.setVolume(volume + (action == .louder ? 0.05 : -0.05), direction: .output, device: state.selected)
                     refresh()
                 }
+                return .performed
             }
         }
     }

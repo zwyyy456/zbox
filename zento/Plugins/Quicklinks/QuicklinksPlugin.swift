@@ -91,14 +91,15 @@ final class QuicklinksPlugin {
     func register(in registry: CommandRegistry, openSettings: @escaping @MainActor () throws -> Void) throws {
         try registry.register(CommandDescriptor(systemImage: "link", id: Self.commandID, title: String(localized: "Quicklinks"),
             category: String(localized: "Quicklinks"), subtitle: nil, keywords: ["quicklinks", "links", "快捷入口", "链接"])) { _ in try openSettings() }
-        try registry.register(CommandDescriptor(systemImage: "link", id: Self.selectionCommandID, title: String(localized: "Quicklink with Selected Text"),
+        try registry.registerWithResult(CommandDescriptor(systemImage: "link", id: Self.selectionCommandID, title: String(localized: "Quicklink with Selected Text"),
             category: String(localized: "Quicklinks"), subtitle: nil, keywords: ["selection", "selected", "选中", "搜索", "链接"])) { [weak self] context in
-                guard let self else { return }
-                guard isEnabled else { try openSettings(); return }
+                guard let self else { return .notPerformed }
+                guard isEnabled else { try openSettings(); return .notPerformed }
                 guard let item = store.items.first(where: { $0.kind == .template }) else { throw QuicklinkSelectionError.noTemplate }
                 let text = try await SelectedTextReader.read(targetPID: context.frontmostApplicationPID)
-                guard isEnabled else { return }
+                guard isEnabled else { return .notPerformed }
                 showParameters(for: item, selectedText: text)
+                return .performed
             }
         guard isEnabled else { return }
         for item in store.items {

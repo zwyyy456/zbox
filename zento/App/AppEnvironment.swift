@@ -455,8 +455,8 @@ final class AppEnvironment {
         launchTask = Task { @MainActor [weak self] in
             guard let self else { return }
             do {
-                try await registry.execute(commandID, context: context)
-                if context.source == .rootSearch { rootSearch.recordRecentCommand(commandID) }
+                let result = try await registry.execute(commandID, context: context)
+                if context.source == .rootSearch { rootSearch.recordRecentCommand(commandID, result: result) }
                 guard isCurrentExecution(
                     executionID,
                     expectedRootSearchSessionID: expectedRootSearchSessionID
@@ -545,7 +545,7 @@ final class AppEnvironment {
         case .quit:
             NSWorkspace.shared.runningApplications.filter { $0.bundleURL == url }.forEach { $0.terminate() }
         }
-        rootSearch.recordRecentCommand(match.id)
+        rootSearch.recordRecentCommand(match.id, result: .performed)
         hideRootSearch()
     }
 

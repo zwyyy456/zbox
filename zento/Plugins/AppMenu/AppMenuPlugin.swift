@@ -42,12 +42,13 @@ final class AppMenuPlugin {
         items = []; query = ""; selectedID = nil; applicationName = ""; isLoading = false
     }
     func register(in registry: CommandRegistry, openSettings: @escaping @MainActor () throws -> Void) throws {
-        try registry.register(CommandDescriptor(systemImage: "menubar.rectangle", id: Self.commandID, title: Self.shortcutTarget.title, category: String(localized: "Application Menu"), subtitle: nil,
+        try registry.registerWithResult(CommandDescriptor(systemImage: "menubar.rectangle", id: Self.commandID, title: Self.shortcutTarget.title, category: String(localized: "Application Menu"), subtitle: nil,
             keywords: ["menu", "application", "菜单", "应用菜单"])) { [weak self] context in
-                guard let self else { return }
-                guard isEnabled else { try openSettings(); return }
-                guard authorization.isTrusted else { setEnabled(false); try openSettings(); return }
+                guard let self else { return .notPerformed }
+                guard isEnabled else { try openSettings(); return .notPerformed }
+                guard authorization.isTrusted else { setEnabled(false); try openSettings(); return .notPerformed }
                 show(pid: context.frontmostApplicationPID)
+                return .performed
             }
     }
     func navigate(_ offset: Int) {

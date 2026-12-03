@@ -122,24 +122,26 @@ final class ScreenshotPlugin {
 
     func register(in registry: CommandRegistry, openSettings: @escaping @MainActor () throws -> Void) throws {
         for mode in ScreenshotMode.allCases {
-            try registry.register(CommandDescriptor(systemImage: "camera.viewfinder", id: mode.commandID, title: mode.title,
+            try registry.registerWithResult(CommandDescriptor(systemImage: "camera.viewfinder", id: mode.commandID, title: mode.title,
                 category: String(localized: "Screenshot"), subtitle: nil, keywords: ["screenshot", "capture", "截图", "截屏"] + (mode == .scrolling ? ["scroll", "滚动截图"] : []))) { [weak self] _ in
-                guard let self else { return }
-                guard isEnabled else { try openSettings(); return }
+                guard let self else { return .notPerformed }
+                guard isEnabled else { try openSettings(); return .notPerformed }
                 capture(mode)
+                return .performed
             }
         }
-        try registry.register(CommandDescriptor(systemImage: "camera.viewfinder", id: Self.textCommandID, title: String(localized: "Capture Text"),
+        try registry.registerWithResult(CommandDescriptor(systemImage: "camera.viewfinder", id: Self.textCommandID, title: String(localized: "Capture Text"),
             category: String(localized: "Screenshot"), subtitle: nil, keywords: ["ocr", "text", "识别文字", "截图文字"])) { [weak self] _ in
-            guard let self else { return }
-            guard isEnabled else { try openSettings(); return }
+            guard let self else { return .notPerformed }
+            guard isEnabled else { try openSettings(); return .notPerformed }
             capture(.area, purpose: .text)
+            return .performed
         }
         for command in PinCommand.allCases {
-            try registry.register(CommandDescriptor(systemImage: "camera.viewfinder", id: command.id, title: command.title,
+            try registry.registerWithResult(CommandDescriptor(systemImage: "camera.viewfinder", id: command.id, title: command.title,
                 category: String(localized: "Screenshot"), subtitle: nil, keywords: ["pin", "image", "贴图", "悬浮", "图片"])) { [weak self] _ in
-                guard let self else { return }
-                guard isEnabled else { try openSettings(); return }
+                guard let self else { return .notPerformed }
+                guard isEnabled else { try openSettings(); return .notPerformed }
                 switch command {
                 case .capture: capture(.area, purpose: .pin)
                 case .clipboard: try pinClipboard()
@@ -149,23 +151,26 @@ final class ScreenshotPlugin {
                     pinImportTask?.cancel()
                     pins.closeAll()
                 }
+                return .performed
             }
         }
         for kind in RecordingKind.allCases {
-            try registry.register(CommandDescriptor(systemImage: kind == .video ? "record.circle" : "film",
+            try registry.registerWithResult(CommandDescriptor(systemImage: kind == .video ? "record.circle" : "film",
                 id: kind.commandID, title: kind.title, category: String(localized: "Screenshot & Recording"),
                 subtitle: nil, keywords: ["record", "screen", "video", "gif", "录屏", "录制"])) { [weak self] _ in
-                guard let self else { return }
-                guard isEnabled else { try openSettings(); return }
+                guard let self else { return .notPerformed }
+                guard isEnabled else { try openSettings(); return .notPerformed }
                 try await beginRecording(kind)
+                return .performed
             }
         }
-        try registry.register(CommandDescriptor(systemImage: "stop.circle", id: Self.stopRecordingID,
+        try registry.registerWithResult(CommandDescriptor(systemImage: "stop.circle", id: Self.stopRecordingID,
             title: Self.stopRecordingTitle, category: String(localized: "Screenshot & Recording"),
             subtitle: nil, keywords: ["stop", "recording", "停止", "录制"])) { [weak self] _ in
-            guard let self else { return }
-            guard isEnabled else { try openSettings(); return }
+            guard let self else { return .notPerformed }
+            guard isEnabled else { try openSettings(); return .notPerformed }
             recording?.stopRecording()
+            return .performed
         }
     }
 

@@ -128,26 +128,28 @@ final class WorkspacePlugin {
 
     func register(in registry: CommandRegistry, openSettings: @escaping @MainActor () throws -> Void) throws {
         for layout in store.layouts {
-            try registry.register(CommandDescriptor(systemImage: "rectangle.3.group", id: layout.commandID,
+            try registry.registerWithResult(CommandDescriptor(systemImage: "rectangle.3.group", id: layout.commandID,
                 title: String(localized: "Restore Workspace: \(layout.name)"), category: String(localized: "Workspace"),
                 subtitle: layout.entries.map(\.applicationName).joined(separator: ", "),
                 keywords: ["workspace", "restore", "工作区", "恢复", layout.name])) { [weak self] _ in
-                guard let self else { return }
-                guard isEnabled else { try openSettings(); return }
+                guard let self else { return .notPerformed }
+                guard isEnabled else { try openSettings(); return .notPerformed }
                 if try prepareRestore(layout) {
                     do { try openSettings() }
                     catch { displayMapping = nil; throw error }
                 }
+                return .performed
             }
         }
-        try registry.register(CommandDescriptor(systemImage: "rectangle.3.group", id: Self.captureCommandID,
+        try registry.registerWithResult(CommandDescriptor(systemImage: "rectangle.3.group", id: Self.captureCommandID,
             title: String(localized: "Save Current Workspace"), category: String(localized: "Workspace"), subtitle: nil,
             keywords: ["workspace", "save", "保存工作区", "布局"])) { [weak self] _ in
-            guard let self else { return }
-            guard isEnabled else { try openSettings(); return }
+            guard let self else { return .notPerformed }
+            guard isEnabled else { try openSettings(); return .notPerformed }
             try prepareCapture()
             do { try openSettings() }
             catch { capture = nil; throw error }
+            return .performed
         }
         try registry.register(CommandDescriptor(systemImage: "rectangle.3.group", id: Self.manageCommandID,
             title: String(localized: "Manage Workspaces"), category: String(localized: "Workspace"), subtitle: nil,

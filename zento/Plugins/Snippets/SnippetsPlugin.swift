@@ -76,23 +76,25 @@ final class SnippetsPlugin {
     }
 
     func register(in registry: CommandRegistry, openSettings: @escaping @MainActor () throws -> Void) throws {
-        try registry.register(CommandDescriptor(systemImage: "text.quote", id: Self.commandID, title: String(localized: "Snippets"),
+        try registry.registerWithResult(CommandDescriptor(systemImage: "text.quote", id: Self.commandID, title: String(localized: "Snippets"),
             category: String(localized: "Snippets"), subtitle: nil, keywords: ["snippets", "text", "文本片段", "模板"])) { [weak self] context in
-            guard let self else { return }
-            guard isEnabled else { try openSettings(); return }
+            guard let self else { return .notPerformed }
+            guard isEnabled else { try openSettings(); return .notPerformed }
             show(targetPID: context.frontmostApplicationPID)
+            return .performed
         }
-        try registry.register(CommandDescriptor(systemImage: "text.quote", id: Self.selectionCommandID, title: String(localized: "Save Selected Text as Snippet"),
+        try registry.registerWithResult(CommandDescriptor(systemImage: "text.quote", id: Self.selectionCommandID, title: String(localized: "Save Selected Text as Snippet"),
             category: String(localized: "Snippets"), subtitle: nil, keywords: ["selection", "selected", "选中", "片段", "保存"])) { [weak self] context in
-                guard let self else { return }
-                guard isEnabled else { try openSettings(); return }
+                guard let self else { return .notPerformed }
+                guard isEnabled else { try openSettings(); return .notPerformed }
                 guard editingSnippet == nil else { throw SnippetSelectionError.unfinishedDraft }
                 let text = try await SelectedTextReader.read(targetPID: context.frontmostApplicationPID)
-                guard isEnabled else { return }
+                guard isEnabled else { return .notPerformed }
                 var item = Snippet()
                 item.body = text
                 try openSettings()
                 editingSnippet = item
+                return .performed
             }
         guard isEnabled else { return }
         for item in store.items {

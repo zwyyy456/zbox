@@ -406,10 +406,10 @@ final class FileSearchPlugin {
     }
 
     func register(in registry: CommandRegistry, openSettings: @escaping @MainActor () throws -> Void) throws {
-        try registry.register(CommandDescriptor(systemImage: "doc.text.magnifyingglass", id: Self.selectionCommandID, title: String(localized: "Actions for Finder Selection"),
+        try registry.registerWithResult(CommandDescriptor(systemImage: "doc.text.magnifyingglass", id: Self.selectionCommandID, title: String(localized: "Actions for Finder Selection"),
             category: String(localized: "File Search"), subtitle: nil, keywords: ["Finder", "selection", "file", "访达", "选中", "文件操作"])) { [weak self] context in
-                guard let self else { return }
-                guard isEnabled else { try openSettings(); return }
+                guard let self else { return .notPerformed }
+                guard isEnabled else { try openSettings(); return .notPerformed }
                 guard let pid = context.frontmostApplicationPID,
                       let target = NSRunningApplication(processIdentifier: pid), target.bundleIdentifier == "com.apple.finder" else {
                     throw FinderSelectionError.target
@@ -420,14 +420,16 @@ final class FileSearchPlugin {
                 try Task.checkCancellation()
                 let after = NSWorkspace.shared.frontmostApplication?.processIdentifier
                 guard !target.isTerminated, after == pid || after == ProcessInfo.processInfo.processIdentifier else { throw FinderSelectionError.target }
-                guard isEnabled else { return }
+                guard isEnabled else { return .notPerformed }
                 show(finderSelection: url)
+                return .performed
             }
-        try registry.register(CommandDescriptor(systemImage: "doc.text.magnifyingglass", id: Self.commandID, title: String(localized: "File Search"),
+        try registry.registerWithResult(CommandDescriptor(systemImage: "doc.text.magnifyingglass", id: Self.commandID, title: String(localized: "File Search"),
             category: String(localized: "File Search"), subtitle: nil, keywords: ["file", "search", "find", "文件搜索", "查找文件"])) { [weak self] _ in
-                guard let self else { return }
-                guard isEnabled else { try openSettings(); return }
+                guard let self else { return .notPerformed }
+                guard isEnabled else { try openSettings(); return .notPerformed }
                 show()
+                return .performed
             }
     }
 }

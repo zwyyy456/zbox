@@ -102,7 +102,8 @@ final class RootSearchSession {
         selectedCommandID = results[nextIndex].id
     }
 
-    func recordRecentCommand(_ commandID: CommandID) {
+    func recordRecentCommand(_ commandID: CommandID, result: CommandExecutionResult) {
+        guard result == .performed else { return }
         recentCommandIDs.removeAll { $0 == commandID }
         recentCommandIDs.insert(commandID, at: 0)
         recentCommandIDs = Array(recentCommandIDs.prefix(RootSearchLimit.recent * 4))

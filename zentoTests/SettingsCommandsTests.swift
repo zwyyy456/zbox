@@ -17,10 +17,11 @@ struct SettingsCommandsTests {
             registry.descriptors.first { $0.id == SettingsCommands.openID }
         )
 
-        try await registry.execute(
+        let result = try await registry.execute(
             descriptor.id,
             context: CommandContext(source: .rootSearch, frontmostApplicationPID: nil)
         )
+        #expect(result == .performed)
         #expect(didOpen)
     }
 }
