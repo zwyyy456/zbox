@@ -104,4 +104,32 @@ struct ScreenshotGeometryTests {
         #expect(!ScreenshotGeometry.isSelectableWindow(frame: small, alpha: 1, sharingState: 0))
         #expect(!ScreenshotGeometry.isSelectableWindow(frame: .zero, alpha: 1, sharingState: 1))
     }
+
+    @Test func windowBoundsUseTheSubstantiallyOpaqueBodyAtCaptureScale() async throws {
+        let context = try #require(CGContext(data: nil, width: 100, height: 80, bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(CGColor(gray: 0, alpha: 0.25))
+        context.fill(CGRect(x: 0, y: 0, width: 100, height: 80))
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 24, y: 18, width: 52, height: 30))
+        context.fill(CGRect(x: 2, y: 2, width: 1, height: 1))
+
+        let image = try #require(context.makeImage())
+        let window = CGRect(x: -100, y: 200, width: 200, height: 160)
+        #expect(await ScreenshotWindowTargets.visibleBounds(in: image, mappedTo: window)
+            == CGRect(x: -52, y: 264, width: 104, height: 60))
+    }
+
+    @Test func windowBoundsRejectDisconnectedPixelsWithoutADenseBody() async throws {
+        let context = try #require(CGContext(data: nil, width: 80, height: 80, bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 2, y: 2, width: 6, height: 6))
+        context.fill(CGRect(x: 72, y: 72, width: 6, height: 6))
+
+        let image = try #require(context.makeImage())
+        #expect(await ScreenshotWindowTargets.visibleBounds(in: image, mappedTo: CGRect(x: 0, y: 0, width: 80, height: 80)) == nil)
+    }
 }

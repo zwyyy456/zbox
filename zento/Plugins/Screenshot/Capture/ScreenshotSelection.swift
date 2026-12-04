@@ -6,6 +6,7 @@ struct ScreenshotSelectionTarget {
     let window: SCWindow
     let hitFrame: CGRect
     let captureFrame: CGRect
+    var canMeasureVisibleBounds = false
 }
 
 @MainActor
@@ -37,16 +38,13 @@ final class ScreenshotSelection: NSObject, NSWindowDelegate {
             view.snapshot = snapshot
             view.pixelScale = screen.backingScaleFactor
             view.windowFrames = {
-                let targets = frozenWindowTargets ?? Self.currentWindowFrames(windows).map {
+                frozenWindowTargets ?? Self.currentWindowFrames(windows).map {
                     ScreenshotSelectionTarget(window: $0.0, hitFrame: $0.1, captureFrame: $0.1)
                 }
-                return targets.map {
-                    ScreenshotSelectionTarget(window: $0.window,
-                        hitFrame: ScreenshotGeometry.screenRect($0.hitFrame, primaryHeight: primaryHeight)
-                            .offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY),
-                        captureFrame: ScreenshotGeometry.screenRect($0.captureFrame, primaryHeight: primaryHeight)
-                            .offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY))
-                }
+            }
+            view.localWindowFrame = {
+                ScreenshotGeometry.screenRect($0, primaryHeight: primaryHeight)
+                    .offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
             }
             view.cancel = cancelled
             view.selected = { rect, window in
@@ -88,8 +86,14 @@ final class ScreenshotSelection: NSObject, NSWindowDelegate {
             ScreenshotWindowTargets.Surface(id: $0.0.windowID, ownerPID: $0.0.owningApplication?.processID,
                                             layer: $0.0.windowLayer, frame: $0.1)
         }
-        return ScreenshotWindowTargets.grouped(surfaces).map {
-            ScreenshotSelectionTarget(window: shared[$0.windowID]!, hitFrame: $0.hitFrame, captureFrame: $0.captureFrame)
+        let grouped = ScreenshotWindowTargets.grouped(surfaces)
+        let members = Dictionary(grouping: grouped, by: \.windowID)
+        return grouped.map {
+            let window = shared[$0.windowID]!
+            // A grouped target must keep the bounds of all of its frozen surfaces.
+            let canMeasure = window.windowLayer == 0 && members[$0.windowID]?.count == 1
+            return ScreenshotSelectionTarget(window: window, hitFrame: $0.hitFrame, captureFrame: $0.captureFrame,
+                                             canMeasureVisibleBounds: canMeasure)
         }
     }
 
@@ -111,7 +115,12 @@ final class ScreenshotSelection: NSObject, NSWindowDelegate {
 
     func close() {
         pendingKeyPanel = nil
-        for panel in panels { panel.delegate = nil; panel.orderOut(nil); panel.close() }
+        for panel in panels {
+            (panel.contentView as? ScreenshotSelectionView)?.finishChoosing()
+            panel.delegate = nil
+            panel.orderOut(nil)
+            panel.close()
+        }
         panels.removeAll()
     }
 }
@@ -144,14 +153,22 @@ final class ScreenshotSelectionView: NSView {
     private var showsPrecision = false
     var mode = ScreenshotMode.area
     var windowFrames: () -> [ScreenshotSelectionTarget] = { [] }
+    var localWindowFrame: (CGRect) -> CGRect = { $0 }
     var selected: ((CGRect?, SCWindow?) -> Void)?
     var cancel: (() -> Void)?
     private var isChoosing = true
     private var anchor: CGPoint?
     private var selection: CGRect?
     private var hoveredWindow: SCWindow?
+    private var measuredWindowFrames: [CGWindowID: CGRect] = [:]
+    private var windowMeasurementTask: Task<Void, Never>?
+    private var windowPointer: CGPoint?
+    private var pendingWindowClick: CGPoint?
     private var mouseTracking: NSTrackingArea?
     func finishChoosing() {
+        windowMeasurementTask?.cancel()
+        windowMeasurementTask = nil
+        pendingWindowClick = nil
         selected = nil
         isChoosing = false
         if mode == .scrolling {
@@ -193,21 +210,57 @@ final class ScreenshotSelectionView: NSView {
     override func mouseEntered(with event: NSEvent) { mouseMoved(with: event) }
     override func mouseExited(with event: NSEvent) {
         guard mode == .window || mode == .screen else { return }
+        windowPointer = nil
         hoveredWindow = nil
         selection = nil
         needsDisplay = true
     }
-    func updateHoveredTarget(at point: CGPoint) {
+    // Returns false while a window click still depends on measuring the target's visible bounds.
+    @discardableResult
+    func updateHoveredTarget(at point: CGPoint) -> Bool {
         if mode == .screen {
             selection = bounds.contains(point) ? bounds : nil
             needsDisplay = true
+            return true
+        }
+        guard mode == .window, isChoosing else { return false }
+        windowPointer = point
+        let match = bounds.contains(point) ? windowFrames().first {
+            localWindowFrame(measuredWindowFrames[$0.window.windowID] ?? $0.hitFrame).contains(point)
+        } : nil
+        hoveredWindow = match?.window
+        selection = match.map {
+            localWindowFrame(measuredWindowFrames[$0.window.windowID] ?? $0.captureFrame).intersection(bounds)
+        }
+        needsDisplay = true
+
+        guard let match, match.canMeasureVisibleBounds,
+              measuredWindowFrames[match.window.windowID] == nil else { return true }
+        if windowMeasurementTask == nil {
+            windowMeasurementTask = Task { [weak self] in
+                let measured = await ScreenshotCapture.visibleWindowBounds(match.window, frozenFrame: match.hitFrame)
+                guard let self, !Task.isCancelled else { return }
+                windowMeasurementTask = nil
+                measuredWindowFrames[match.window.windowID] = measured ?? match.hitFrame
+                if let pendingWindowClick {
+                    selectWindow(at: pendingWindowClick)
+                } else if let windowPointer {
+                    updateHoveredTarget(at: windowPointer)
+                }
+            }
+        }
+        return false
+    }
+
+    private func selectWindow(at point: CGPoint) {
+        guard isChoosing else { return }
+        guard updateHoveredTarget(at: point) else {
+            pendingWindowClick = point
             return
         }
-        guard mode == .window else { return }
-        let match = bounds.contains(point) ? windowFrames().first { $0.hitFrame.contains(point) } : nil
-        hoveredWindow = match?.window
-        selection = match?.captureFrame.intersection(bounds)
-        needsDisplay = true
+        pendingWindowClick = nil
+        Self.logger.info("window-click matched=\(self.hoveredWindow != nil) accepting=\(self.selected != nil)")
+        if let hoveredWindow { selected?(snapshot == nil ? nil : selection, hoveredWindow) }
     }
     override func mouseDown(with event: NSEvent) {
         if mode == .screen { return }
@@ -231,9 +284,7 @@ final class ScreenshotSelectionView: NSView {
         if mode == .screen {
             if bounds.contains(convert(event.locationInWindow, from: nil)) { selected?(nil, nil) }
         } else if mode == .window {
-            updateHoveredTarget(at: convert(event.locationInWindow, from: nil))
-            Self.logger.info("window-click matched=\(self.hoveredWindow != nil) accepting=\(self.selected != nil)")
-            if let hoveredWindow { selected?(snapshot == nil ? nil : selection, hoveredWindow) }
+            selectWindow(at: convert(event.locationInWindow, from: nil))
         } else {
             mouseDragged(with: event)
             if let selection, selection.width >= 1, selection.height >= 1 { selected?(selection, nil) }

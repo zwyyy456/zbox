@@ -90,6 +90,33 @@ enum ScreenshotCapture {
         return result
     }
 
+    static func visibleWindowBounds(_ window: SCWindow, frozenFrame: CGRect) async -> CGRect? {
+        let filter = SCContentFilter(desktopIndependentWindow: window)
+        guard window.frame == frozenFrame, filter.contentRect.size == frozenFrame.size,
+              currentFrame(of: window) == frozenFrame else { return nil }
+
+        let config = SCStreamConfiguration()
+        config.pixelFormat = kCVPixelFormatType_32BGRA
+        config.showsCursor = false
+        config.ignoreShadowsSingleWindow = true
+        config.ignoreGlobalClipSingleWindow = true
+        config.includeChildWindows = false
+        config.preservesAspectRatio = false
+        let scale = min(CGFloat(filter.pointPixelScale), 512 / max(frozenFrame.width, frozenFrame.height))
+        config.width = max(1, Int((frozenFrame.width * scale).rounded()))
+        config.height = max(1, Int((frozenFrame.height * scale).rounded()))
+        guard !Task.isCancelled,
+              let image: CGImage = try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config),
+              image.width == config.width, image.height == config.height,
+              currentFrame(of: window) == frozenFrame else { return nil }
+        return await ScreenshotWindowTargets.visibleBounds(in: image, mappedTo: frozenFrame)
+    }
+
+    private static func currentFrame(of window: SCWindow) -> CGRect? {
+        let rows = CGWindowListCopyWindowInfo(.optionIncludingWindow, window.windowID) as? [[String: Any]] ?? []
+        return ScreenshotGeometry.selectableWindowFrames(rows).first { $0.0 == window.windowID }?.1
+    }
+
     static func crop(_ snapshot: CGImage, area: CGRect, screenFrame: CGRect) throws -> CGImage {
         let rect = ScreenshotGeometry.snapshotPixelRect(area, in: screenFrame,
                                                         pixels: CGSize(width: snapshot.width, height: snapshot.height))
