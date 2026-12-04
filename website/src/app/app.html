@@ -1,0 +1,295 @@
+<header class="navbar">
+  <div class="container navbar-inner">
+    <a class="brand" href="#top" aria-label="zento home">
+      <img class="brand-icon" src="assets/zento-icon.svg" alt="zento icon" />
+      <span>zento</span>
+      <span class="brand-badge">v1.0 · MIT</span>
+    </a>
+
+    <nav class="nav-links" [attr.aria-label]="i18n.t({ zh: '主导航', en: 'Primary navigation' })">
+      <a href="#modules">{{ i18n.t({ zh: '内置模块', en: 'Modules' }) }}</a>
+      <a href="#showcase">{{ i18n.t({ zh: '实机界面', en: 'Interface' }) }}</a>
+      <a href="#principles">{{ i18n.t({ zh: '设计克制', en: 'Local-First' }) }}</a>
+      <a href="#extensions">{{ i18n.t({ zh: '外部扩展', en: 'Extensions' }) }}</a>
+      <a href="#install">{{ i18n.t({ zh: '下载构建', en: 'Install' }) }}</a>
+    </nav>
+
+    <div class="nav-actions">
+      <div class="lang-switch" role="group" aria-label="Language switcher">
+        <button
+          type="button"
+          class="lang-btn"
+          [class.active]="i18n.lang() === 'zh'"
+          (click)="i18n.setLang('zh')"
+        >
+          中文
+        </button>
+        <button
+          type="button"
+          class="lang-btn"
+          [class.active]="i18n.lang() === 'en'"
+          (click)="i18n.setLang('en')"
+        >
+          EN
+        </button>
+      </div>
+
+      <a class="btn btn-carbon btn-sm" [href]="repoUrl" target="_blank" rel="noopener">
+        GitHub ↗
+      </a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-pills">
+          <span class="pill"><span class="pill-dot"></span>macOS 15+</span>
+          <span class="pill">Swift 6 · AppKit + SwiftUI</span>
+          <span class="pill">{{ i18n.t({ zh: 'MIT 免费开源', en: 'Free & Open Source (MIT)' }) }}</span>
+        </div>
+
+        <h1 class="hero-title">
+          {{ i18n.t({ zh: '一个原生命令中心，', en: 'One native command center,' }) }}<br />
+          <span class="hero-title-accent">{{ i18n.t({ zh: '告别臃肿菜单栏。', en: 'built local-first.' }) }}</span>
+        </h1>
+
+        <p class="hero-subtitle">
+          {{ i18n.t({
+            zh: 'zento 是面向 macOS 15+ 重度用户的本地优先命令中心。将应用启动、18 动作窗口管理、截图长截图/7 大图床/60fps 录 GIF、本地 OCR 查词翻译、剪贴板、自研 mmap 文件搜索与开发者工具统一收进单进程原生应用——零账号、零云端、默认关闭按需授权。',
+            en: 'A single-process Swift 6 command center for macOS 15+ power users. Unifies app launch, 18-action window management, scrolling screenshots, 7 image hosts, 60fps video/GIF, RAM-only Vision OCR lookup, local clipboard, custom mmap file search, dev tools, and JSON-RPC 2.0 extensions—with zero accounts or cloud sync.'
+          }) }}
+        </p>
+
+        <div class="hero-cta">
+          <a class="btn btn-primary" [href]="releasesUrl" target="_blank" rel="noopener">
+            {{ i18n.t({ zh: '下载 macOS 安装包', en: 'Download for macOS 15+' }) }}
+          </a>
+          <a class="btn btn-secondary" [href]="repoUrl" target="_blank" rel="noopener">
+            {{ i18n.t({ zh: '浏览 GitHub 源码', en: 'View Source on GitHub' }) }}
+          </a>
+        </div>
+
+        <div class="hero-metrics">
+          <div>
+            <div class="metric-value">14</div>
+            <div class="metric-label">{{ i18n.t({ zh: '静态编译内置模块', en: 'Native Built-In Modules' }) }}</div>
+          </div>
+          <div>
+            <div class="metric-value">0</div>
+            <div class="metric-label">{{ i18n.t({ zh: '账号 / 云端上传 / 遥测', en: 'Accounts or Cloud Sync' }) }}</div>
+          </div>
+          <div>
+            <div class="metric-value">JSON-RPC</div>
+            <div class="metric-label">{{ i18n.t({ zh: '语言无关子进程扩展', en: 'Subprocess Extensions' }) }}</div>
+          </div>
+        </div>
+      </div>
+
+      <app-hero-palette />
+    </div>
+  </section>
+
+  <!-- Bento Modules Section -->
+  <section id="modules" class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">{{ i18n.t({ zh: '14 个原生内置模块', en: '14 Built-In Modules' }) }}</span>
+        <h2 class="section-title">
+          {{ i18n.t({
+            zh: '高频工作流全部原生合一，按需开启零负担',
+            en: 'Every daily macOS workflow, opt-in and native'
+          }) }}
+        </h2>
+        <p class="section-desc">
+          {{ i18n.t({
+            zh: '不再在启动器、分屏、截图贴图、图床、录屏、剪贴板和取词翻译之间来回切换。所有模块静态编译在同一原生宿主内，不开启时不运行监听也不索要系统权限。',
+            en: 'Replace scattered menu bar utilities with one cohesive keyboard-first toolkit. Every optional module stays dormant until you enable it.'
+          }) }}
+        </p>
+      </div>
+
+      <div class="filter-bar" role="tablist">
+        @for (filter of moduleFilters; track filter.id) {
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="activeGroup() === filter.id"
+            (click)="activeGroup.set(filter.id)"
+          >
+            {{ i18n.t(filter.label) }}
+          </button>
+        }
+      </div>
+
+      <div class="bento-grid">
+        @for (mod of filteredModules(); track mod.id) {
+          <article [class]="cardClasses(mod)">
+            <div>
+              <div class="bento-card-top">
+                <span class="bento-icon" aria-hidden="true">{{ mod.icon }}</span>
+                <span class="bento-tag">{{ i18n.t(mod.tag) }}</span>
+              </div>
+              <h3 class="bento-title">{{ i18n.t(mod.name) }}</h3>
+              <p class="bento-summary">{{ i18n.t(mod.summary) }}</p>
+            </div>
+            <ul class="bento-highlights">
+              @for (item of mod.highlights; track item.en) {
+                <li>{{ i18n.t(item) }}</li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Real Screenshot Showcase -->
+  <section id="showcase" class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">{{ i18n.t({ zh: '实机界面一览', en: 'Real macOS Captures' }) }}</span>
+        <h2 class="section-title">
+          {{ i18n.t({
+            zh: '克制的原生 macOS 质感，所见即所得',
+            en: 'Restrained native craft across every window'
+          }) }}
+        </h2>
+        <p class="section-desc">
+          {{ i18n.t({
+            zh: '以下全部截取自 zento 真实 macOS 运行界面。主搜索与剪贴板采用无打扰临时浮窗，编辑器与开发者工具提供原生桌面窗口体验。',
+            en: 'Captured directly from zento on macOS. Transient panels never steal app focus, while editors and tools behave like first-class desktop windows.'
+          }) }}
+        </p>
+      </div>
+
+      <app-screenshot-showcase />
+    </div>
+  </section>
+
+  <!-- Local-First Principles -->
+  <section id="principles" class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">{{ i18n.t({ zh: '工程与隐私原则', en: 'Architecture & Privacy' }) }}</span>
+        <h2 class="section-title">
+          {{ i18n.t({
+            zh: '尊重你的系统权限，更尊重你的本机数据',
+            en: 'Engineered with strict local-first discipline'
+          }) }}
+        </h2>
+        <p class="section-desc">
+          {{ i18n.t({
+            zh: '从剪贴板与 OCR 画面到快捷键注册，zento 的每一条能力边界都写入了公开产品与工程规范，不做暗箱操作。',
+            en: 'From RAM-only OCR frames to explicit hotkey conflict rollbacks, every capability boundary is documented and verifiable in open source.'
+          }) }}
+        </p>
+      </div>
+
+      <div class="principles-grid">
+        @for (item of principles; track item.number) {
+          <article class="principle-card">
+            <div class="principle-num">{{ item.number }}</div>
+            <h3 class="principle-title">{{ i18n.t(item.title) }}</h3>
+            <p class="principle-body">{{ i18n.t(item.body) }}</p>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- External Extensions Section -->
+  <section id="extensions" class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">{{ i18n.t({ zh: '可安装外部扩展', en: 'Installable Extensions' }) }}</span>
+        <h2 class="section-title">
+          {{ i18n.t({
+            zh: '数十行 Python 或 Swift，扩展你的专属工作流',
+            en: 'Extend zento in dozens of lines of Python or Swift'
+          }) }}
+        </h2>
+      </div>
+
+      <app-extensions-section />
+    </div>
+  </section>
+
+  <!-- Install & Source Build CTA -->
+  <section id="install" class="section">
+    <div class="container">
+      <div class="install-banner">
+        <div>
+          <span class="section-eyebrow" style="background: rgba(255, 107, 53, 0.2); color: #ff9c75;">
+            {{ i18n.t({ zh: 'MIT 协议 · 完全开源免费', en: 'MIT Licensed · Free Forever' }) }}
+          </span>
+          <h2 class="install-title">
+            {{ i18n.t({
+              zh: '立即在 macOS 15+ 上体验 zento',
+              en: 'Start running zento on macOS 15+'
+            }) }}
+          </h2>
+          <p class="install-desc">
+            {{ i18n.t({
+              zh: '直接下载 Developer ID 签名安装包，或从 GitHub 源码一行脚本本地编译并安装到 /Applications/zento.app。',
+              en: 'Download a prebuilt Developer ID–signed release from GitHub, or archive and install straight from source in one command.'
+            }) }}
+          </p>
+          <div class="install-actions">
+            <a class="btn btn-primary" [href]="releasesUrl" target="_blank" rel="noopener">
+              {{ i18n.t({ zh: '前往 GitHub Releases 下载', en: 'Download from Releases' }) }}
+            </a>
+            <a class="btn btn-secondary" [href]="repoUrl" target="_blank" rel="noopener">
+              {{ i18n.t({ zh: 'Star 仓库支持作者', en: 'Star on GitHub' }) }}
+            </a>
+          </div>
+          <p class="install-note">
+            {{ i18n.t({
+              zh: '要求 macOS 15.0 (Sequoia) 及以上 · Hardened Runtime · 支持简体中文与英文',
+              en: 'Requires macOS 15.0 (Sequoia) or later · Hardened Runtime · English & Simplified Chinese'
+            }) }}
+          </p>
+        </div>
+
+        <div class="terminal-box">
+          <div class="terminal-top">
+            <span>zsh · {{ i18n.t({ zh: '从源码编译安装', en: 'Build & install from source' }) }}</span>
+            <button type="button" class="copy-btn" (click)="copyBuildCommands()">
+              {{ buildCopied() ? i18n.t({ zh: '已复制 ✓', en: 'Copied ✓' }) : i18n.t({ zh: '复制命令', en: 'Copy' }) }}
+            </button>
+          </div>
+          <pre class="terminal-code"><code>{{ buildCommands }}</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <img src="assets/zento-icon.svg" alt="zento" width="22" height="22" />
+      <span>
+        <strong>zento</strong> ·
+        {{ i18n.t({
+          zh: '本地优先的 macOS 原生命令中心 · MIT License',
+          en: 'Local-first native macOS command center · MIT License'
+        }) }}
+      </span>
+    </div>
+
+    <div class="footer-links">
+      <a [href]="repoUrl" target="_blank" rel="noopener">GitHub</a>
+      <a [href]="releasesUrl" target="_blank" rel="noopener">Releases</a>
+      <a [href]="repoUrl + '/blob/dev/docs/product-design-v0.1.md'" target="_blank" rel="noopener">
+        {{ i18n.t({ zh: '产品文档', en: 'Product Docs' }) }}
+      </a>
+      <a [href]="repoUrl + '/blob/dev/docs/contracts/extensions.md'" target="_blank" rel="noopener">
+        {{ i18n.t({ zh: '扩展协议', en: 'Extension Spec' }) }}
+      </a>
+    </div>
+  </div>
+</footer>
